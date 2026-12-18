@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>briefly — Reading Time &amp; Summary Tool</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">b</div>
+        <div>
+          <h1 class="brand-title">briefly</h1>
+          <p class="brand-subtitle">Reading Time, Readability &amp; Extractive Summary Studio</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="sample-picker">
+          <label for="sampleSelect" class="sr-only">Load sample text</label>
+          <select id="sampleSelect" class="select-control" aria-label="Load sample text">
+            <option value="">Load a sample...</option>
+            <option value="tech">Sample: AI &amp; Software Engineering</option>
+            <option value="science">Sample: Deep-Sea Ecology Brief</option>
+            <option value="speech">Sample: Product Keynote Script</option>
+          </select>
+        </div>
+
+        <button id="saveHistoryBtn" class="btn btn-secondary" type="button" title="Save current analysis to history">
+          <span>Save</span>
+        </button>
+
+        <button id="historyToggleBtn" class="btn btn-secondary" type="button" aria-expanded="false" aria-controls="historyDrawer">
+          <span>History</span>
+          <span id="historyCountBadge" class="badge">0</span>
+        </button>
+
+        <div class="dropdown-group">
+          <button id="exportMdBtn" class="btn btn-secondary" type="button" title="Download full Markdown report">
+            <span>Export .md</span>
+          </button>
+          <button id="exportJsonBtn" class="btn btn-secondary" type="button" title="Download JSON metrics and summary">
+            <span>.json</span>
+          </button>
+        </div>
+
+        <button id="themeToggleBtn" class="btn btn-icon" type="button" aria-label="Toggle color theme" title="Toggle light/dark theme">
+          <span id="themeIcon" aria-hidden="true">&#9790;</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left Pane: Input & Document View -->
+      <section class="panel input-panel" aria-label="Text input and document inspector">
+        <div class="panel-header">
+          <div class="tab-bar" role="tablist" aria-label="Input source mode">
+            <button class="tab-btn active" role="tab" aria-selected="true" data-input-tab="write" id="tabWrite">
+              Paste / Write
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-input-tab="upload" id="tabUpload">
+              Upload File
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-input-tab="url" id="tabUrl">
+              Fetch URL
+            </button>
+          </div>
+
+          <div class="view-switch" role="group" aria-label="Editor or Heatmap view">
+            <button id="viewEditBtn" class="chip-btn active" type="button">Edit</button>
+            <button id="viewHeatmapBtn" class="chip-btn" type="button" title="Highlight highest-scoring summary sentences inside the source text">
+              Highlights
+            </button>
+          </div>
+        </div>
+
+        <!-- Upload Dropzone (hidden unless upload tab active) -->
+        <div id="uploadPanel" class="source-subpanel hidden">
+          <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drop a text, Markdown, or HTML file here or click to browse">
+            <p class="drop-title">Drop a file here, or <span class="drop-link">browse your computer</span></p>
+            <p class="drop-hint">Supports .txt, .md, .html, .csv, and .json files (processed locally in your browser)</p>
+            <input id="fileInput" type="file" accept=".txt,.md,.markdown,.html,.htm,.csv,.json,.rtf" class="sr-only">
+          </div>
+          <div id="fileStatus" class="inline-status hidden"></div>
+        </div>
+
+        <!-- URL Fetcher (hidden unless url tab active) -->
+        <div id="urlPanel" class="source-subpanel hidden">
+          <form id="urlFetchForm" class="url-form">
+            <label for="urlInput" class="sr-only">Article URL</label>
+            <input id="urlInput" type="url" class="text-input" placeholder="https://example.com/article-to-summarize" required>
+            <button id="fetchUrlBtn" class="btn btn-primary" type="submit">Fetch &amp; Analyze</button>
+          </form>
+          <p class="field-hint">Extracts readable article prose, title, and image count via the local server.</p>
+          <div id="urlStatus" class="inline-status hidden"></div>
+        </div>
+
+        <!-- Title & Editor Controls -->
+        <div class="doc-meta-row">
+          <label for="docTitleInput" class="sr-only">Document title (optional)</label>
+          <input id="docTitleInput" type="text" class="title-input" placeholder="Optional document title (improves summary relevance)...">
+          <div class="editor-quick-actions">
+            <button id="pasteBtn" class="btn btn-ghost" type="button" title="Paste from clipboard">Paste</button>
+            <button id="clearBtn" class="btn btn-ghost" type="button" title="Clear text">Clear</button>
+          </div>
+        </div>
+
+        <!-- Main Textarea -->
+        <div id="editorContainer" class="editor-wrap">
+          <label for="sourceTextarea" class="sr-only">Source text</label>
+          <textarea
+            id="sourceTextarea"
+            class="source-textarea"
+            placeholder="Paste an article, essay, report, Markdown document, or speech script here to calculate reading time, readability, and an instant extractive summary..."
+            spellcheck="true"
+          ></textarea>
+        </div>
+
+        <!-- Heatmap / Highlight View -->
+        <div id="heatmapContainer" class="heatmap-wrap hidden" aria-live="polite">
+          <div class="heatmap-legend">
+            <span>Highlight guide:</span>
+            <span class="legend-swatch swatch-selected">Selected in summary</span>
+            <span class="legend-swatch swatch-high">High relevance</span>
+            <span id="activeKeywordBanner" class="keyword-filter-banner hidden"></span>
+          </div>
+          <div id="heatmapContent" class="heatmap-content"></div>
+        </div>
+
+        <!-- Focus Reading Timer Footer -->
+        <div class="input-footer">
+          <div class="live-counts">
+            <span id="footerWords">0 words</span>
+            <span aria-hidden="true">&middot;</span>
+            <span id="footerChars">0 chars</span>
+            <span aria-hidden="true">&middot;</span>
+            <span id="footerMedia">0 media items</span>
+          </div>
+
+          <div class="reading-timer" aria-label="Reading pace timer">
+            <span id="timerDisplay" class="timer-clock">00:00</span>
+            <button id="timerToggleBtn" class="btn btn-small" type="button">Start Timer</button>
+            <button id="timerResetBtn" class="btn btn-small btn-ghost" type="button">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Pane: Metrics & Summary Dashboard -->
+      <section class="panel dashboard-panel" aria-label="Reading time metrics and summary output">
+        <!-- Hero Time Cards -->
+        <div class="hero-metrics">
+          <article class="metric-hero primary">
+            <div class="metric-label">Estimated Reading Time</div>
+            <div id="readingTimeValue" class="metric-value">0 sec</div>
+            <div id="readingTimeSub" class="metric-sub">At 238 WPM &middot; Finish by --:--</div>
+          </article>
+
+          <article class="metric-hero">
+            <div class="metric-label">Speaking / Script Time</div>
+            <div id="speakingTimeValue" class="metric-value">0 sec</div>
+            <div id="speakingTimeSub" class="metric-sub">At 130 WPM</div>
+          </article>
+
+          <article class="metric-hero accent">
+            <div class="metric-label">Summary Time Saved</div>
+            <div id="timeSavedValue" class="metric-value">0%</div>
+            <div id="timeSavedSub" class="metric-sub">Summary reads in 0 sec</div>
+          </article>
+        </div>
+
+        <!-- Speed & Complexity Controls -->
+        <div class="card controls-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Pace &amp; Timing Calibration</h2>
+            <div class="preset-pills" role="group" aria-label="Reading speed presets">
+              <button class="chip-btn" type="button" data-wpm="150">Slow (150)</button>
+              <button class="chip-btn active" type="button" data-wpm="238">Average (238)</button>
+              <button class="chip-btn" type="button" data-wpm="380">Skim (380)</button>
+            </div>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="readingWpmRange">Reading Speed (WPM)</label>
+                <input id="readingWpmNumber" type="number" min="50" max="1000" value="238" class="num-input" aria-label="Reading speed in words per minute">
+              </div>
+              <input id="readingWpmRange" type="range" min="50" max="800" step="2" value="238">
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="speakingWpmRange">Speaking Speed (WPM)</label>
+                <input id="speakingWpmNumber" type="number" min="60" max="300" value="130" class="num-input" aria-label="Speaking speed in words per minute">
+              </div>
+              <input id="speakingWpmRange" type="range" min="60" max="240" step="2" value="130">
+            </div>
+          </div>
+
+          <div class="toggles-row">
+            <label class="toggle-check">
+              <input id="complexityToggle" type="checkbox" checked>
+              <span>Adjust time for prose complexity</span>
+            </label>
+            <label class="toggle-check">
+              <input id="mediaToggle" type="checkbox" checked>
+              <span>Include image &amp; code block time (+12s / +20s)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Extractive Summary Card -->
+        <div class="card summary-card">
+          <div class="card-header-row wrap">
+            <h2 class="card-title">Smart Summary</h2>
+
+            <div class="summary-controls">
+              <div class="segmented" role="group" aria-label="Summary length">
+                <button class="seg-btn" type="button" data-length="short">Short</button>
+                <button class="seg-btn active" type="button" data-length="medium">Medium</button>
+                <button class="seg-btn" type="button" data-length="long">Long</button>
+                <button class="seg-btn" type="button" data-length="custom">Custom</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="customLengthRow" class="custom-length-row hidden">
+            <label for="customSentenceRange">Sentences to extract: <strong id="customSentenceLabel">3</strong></label>
+            <input id="customSentenceRange" type="range" min="1" max="15" value="3">
+          </div>
+
+          <div class="summary-tabs-row">
+            <div class="tab-bar compact" role="tablist" aria-label="Summary output format">
+              <button class="tab-btn active" role="tab" aria-selected="true" data-summary-format="paragraph">
+                Executive Summary
+              </button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-summary-format="bullets">
+                Key Takeaways
+              </button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-summary-format="tldr">
+                TL;DR
+              </button>
+            </div>
+
+            <div class="copy-actions">
+              <button id="copySummaryBtn" class="btn btn-small btn-secondary" type="button">Copy</button>
+            </div>
+          </div>
+
+          <div id="summaryOutput" class="summary-output" aria-live="polite">
+            <p class="empty-state">Add or paste text on the left to generate a summary, reading time estimate, and readability breakdown.</p>
+          </div>
+
+          <div id="summaryMetaRow" class="summary-meta hidden">
+            <span id="summaryRatioText"></span>
+          </div>
+        </div>
+
+        <!-- Keywords & Topics -->
+        <div class="card keywords-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Key Topics &amp; Phrases</h2>
+            <span class="card-hint">Click a tag to highlight in text</span>
+          </div>
+          <div id="keywordsList" class="keywords-list">
+            <span class="empty-inline">Keywords appear automatically once text is entered.</span>
+          </div>
+        </div>
+
+        <!-- Readability & Text Statistics -->
+        <div class="card stats-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Readability &amp; Text Statistics</h2>
+            <span id="readabilityBadge" class="readability-pill">No Content</span>
+          </div>
+
+          <div class="readability-meter">
+            <div class="meter-header">
+              <span>Flesch Reading Ease: <strong id="fleschScoreText">--</strong> / 100</span>
+              <span>Grade Level: <strong id="gradeLevelText">--</strong></span>
+            </div>
+            <div class="meter-track" aria-hidden="true">
+              <div id="fleschBarFill" class="meter-fill" style="width: 0%;"></div>
+            </div>
+            <p id="readabilityDesc" class="readability-desc">Add text to evaluate readability.</p>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <span class="stat-label">Words</span>
+              <strong id="statWords" class="stat-val">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Characters</span>
+              <strong id="statChars" class="stat-val">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">No Spaces</span>
+              <strong id="statCharsNoSpace" class="stat-val">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Sentences</span>
+              <strong id="statSentences" class="stat-val">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Paragraphs</span>
+              <strong id="statParagraphs" class="stat-val">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Avg Words / Sent</span>
+              <strong id="statAvgWps" class="stat-val">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Unique Words</span>
+              <strong id="statUniqueWords" class="stat-val">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Lexical Diversity</span>
+              <strong id="statDiversity" class="stat-val">0%</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- History Slide-over Drawer -->
+  <aside id="historyDrawer" class="history-drawer" aria-hidden="true" aria-label="Saved analyses history">
+    <div class="drawer-header">
+      <h2>Saved History</h2>
+      <div class="drawer-actions">
+        <button id="clearHistoryBtn" class="btn btn-small btn-ghost" type="button">Clear All</button>
+        <button id="closeHistoryBtn" class="btn btn-small btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+    <div id="historyList" class="history-list">
+      <p class="empty-state">No saved analyses yet. Click "Save" in the top bar to store a snapshot locally.</p>
+    </div>
+  </aside>
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/engine.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
