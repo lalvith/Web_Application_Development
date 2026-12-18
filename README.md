@@ -30,12 +30,3 @@ python3 server.py 8080
 
 Then open [http://127.0.0.1:8080](http://127.0.0.1:8080).
 
-## Running Tests
-
-```bash
-# JavaScript NLP & Reading Time Engine tests (macOS JavaScriptCore)
-/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc tests/test_engine.js
-
-# Python server & HTML extractor tests
-QUIET_SERVER=1 python3 -m unittest discover -s tests -v
-```
