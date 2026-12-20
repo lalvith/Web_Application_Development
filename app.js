@@ -81,14 +81,9 @@ Thank you, and let's dive into what's next.`,
 
     inputTabs: document.querySelectorAll("[data-input-tab]"),
     uploadPanel: document.getElementById("uploadPanel"),
-    urlPanel: document.getElementById("urlPanel"),
     dropZone: document.getElementById("dropZone"),
     fileInput: document.getElementById("fileInput"),
     fileStatus: document.getElementById("fileStatus"),
-    urlFetchForm: document.getElementById("urlFetchForm"),
-    urlInput: document.getElementById("urlInput"),
-    fetchUrlBtn: document.getElementById("fetchUrlBtn"),
-    urlStatus: document.getElementById("urlStatus"),
 
     viewEditBtn: document.getElementById("viewEditBtn"),
     viewHeatmapBtn: document.getElementById("viewHeatmapBtn"),
@@ -254,7 +249,6 @@ Thank you, and let's dive into what's next.`,
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
     els.uploadPanel.classList.toggle("hidden", tabName !== "upload");
-    els.urlPanel.classList.toggle("hidden", tabName !== "url");
   }
 
   function setViewMode(mode) {
@@ -617,43 +611,6 @@ Thank you, and let's dive into what's next.`,
     reader.readAsText(file);
   }
 
-  async function handleUrlFetch(event) {
-    event.preventDefault();
-    const rawUrl = els.urlInput.value.trim();
-    if (!rawUrl) return;
-
-    els.fetchUrlBtn.disabled = true;
-    els.fetchUrlBtn.textContent = "Fetching...";
-    els.urlStatus.className = "inline-status";
-    els.urlStatus.textContent = "Fetching article content...";
-    els.urlStatus.classList.remove("hidden");
-
-    try {
-      const resp = await fetch("/api/fetch-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: rawUrl }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || `Request failed (${resp.status})`);
-      }
-
-      els.docTitleInput.value = data.title || "";
-      els.sourceTextarea.value = data.text || "";
-      state.extraImageCount = Number(data.imageCount) || 0;
-      els.urlStatus.textContent = `Fetched "${data.title || data.url}" (${state.extraImageCount} images detected)`;
-      runAnalysis();
-      showToast("Article fetched and analyzed");
-    } catch (err) {
-      els.urlStatus.className = "inline-status error";
-      els.urlStatus.textContent = err.message || "Could not fetch URL.";
-    } finally {
-      els.fetchUrlBtn.disabled = false;
-      els.fetchUrlBtn.textContent = "Fetch & Analyze";
-    }
-  }
-
   // History management
   function getHistory() {
     try {
@@ -905,9 +862,6 @@ Thank you, and let's dive into what's next.`,
       const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (file) handleFileObject(file);
     });
-
-    // URL fetch
-    els.urlFetchForm.addEventListener("submit", handleUrlFetch);
 
     // WPM & pace controls
     function updateReadingWpm(val) {

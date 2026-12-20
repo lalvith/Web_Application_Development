@@ -1,4 +1,4 @@
-load("public/engine.js");
+load("engine.js");
 
 function assert(condition, message) {
   if (!condition) {

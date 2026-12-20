@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>briefly — Reading Time &amp; Summary Tool</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="app-shell">
@@ -63,9 +63,6 @@
             <button class="tab-btn" role="tab" aria-selected="false" data-input-tab="upload" id="tabUpload">
               Upload File
             </button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-input-tab="url" id="tabUrl">
-              Fetch URL
-            </button>
           </div>
 
           <div class="view-switch" role="group" aria-label="Editor or Heatmap view">
@@ -84,17 +81,6 @@
             <input id="fileInput" type="file" accept=".txt,.md,.markdown,.html,.htm,.csv,.json,.rtf" class="sr-only">
           </div>
           <div id="fileStatus" class="inline-status hidden"></div>
-        </div>
-
-        <!-- URL Fetcher (hidden unless url tab active) -->
-        <div id="urlPanel" class="source-subpanel hidden">
-          <form id="urlFetchForm" class="url-form">
-            <label for="urlInput" class="sr-only">Article URL</label>
-            <input id="urlInput" type="url" class="text-input" placeholder="https://example.com/article-to-summarize" required>
-            <button id="fetchUrlBtn" class="btn btn-primary" type="submit">Fetch &amp; Analyze</button>
-          </form>
-          <p class="field-hint">Extracts readable article prose, title, and image count via the local server.</p>
-          <div id="urlStatus" class="inline-status hidden"></div>
         </div>
 
         <!-- Title & Editor Controls -->
@@ -344,7 +330,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/engine.js"></script>
-  <script src="/app.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
